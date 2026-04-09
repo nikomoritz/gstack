@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudioCreators Finanzplan</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <div class="header-content">
+      <h1>StudioCreators <span class="accent">Finanzplan</span></h1>
+      <p class="subtitle">Startup-Finanzplanung mit Szenarien & Diskussion</p>
+    </div>
+    <div class="header-actions">
+      <button onclick="exportData()" class="btn btn-secondary">Export JSON</button>
+      <label class="btn btn-secondary">
+        Import JSON
+        <input type="file" accept=".json" onchange="importData(event)" hidden>
+      </label>
+    </div>
+  </header>
+
+  <nav class="scenario-tabs" id="scenarioTabs">
+    <button class="tab active" data-scenario="base" onclick="switchScenario('base')">
+      <span class="tab-icon">&#9632;</span> Base Case
+    </button>
+    <button class="tab" data-scenario="best" onclick="switchScenario('best')">
+      <span class="tab-icon">&#9650;</span> Best Case
+    </button>
+    <button class="tab" data-scenario="worst" onclick="switchScenario('worst')">
+      <span class="tab-icon">&#9660;</span> Worst Case
+    </button>
+    <div class="scenario-compare">
+      <button class="btn btn-accent" onclick="toggleCompare()">Szenarien vergleichen</button>
+    </div>
+  </nav>
+
+  <main id="mainContent">
+    <!-- Comparison view (hidden by default) -->
+    <section id="compareView" class="compare-view hidden">
+      <h2>Szenario-Vergleich</h2>
+      <div id="compareContent"></div>
+    </section>
+
+    <!-- Regular planning view -->
+    <div id="planningView">
+      <!-- Zusammenfassung / Dashboard -->
+      <section class="card dashboard" id="dashboard">
+        <h2>Zusammenfassung</h2>
+        <div class="kpi-grid">
+          <div class="kpi">
+            <span class="kpi-label">Gesamtumsatz (3 Jahre)</span>
+            <span class="kpi-value" id="kpiRevenue">0 &euro;</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Gesamtkosten (3 Jahre)</span>
+            <span class="kpi-value negative" id="kpiCosts">0 &euro;</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Ergebnis (3 Jahre)</span>
+            <span class="kpi-value" id="kpiProfit">0 &euro;</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Kapitalbedarf</span>
+            <span class="kpi-value" id="kpiCapital">0 &euro;</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Break-Even</span>
+            <span class="kpi-value" id="kpiBreakeven">&mdash;</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Min. Liquidit&auml;t</span>
+            <span class="kpi-value" id="kpiMinCash">0 &euro;</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 1. Umsatzplanung -->
+      <section class="card" id="revenueSection">
+        <div class="section-header">
+          <h2>1. Umsatzplanung</h2>
+          <button class="btn btn-small" onclick="addRevenueStream()">+ Umsatzquelle</button>
+        </div>
+        <p class="section-desc">Alle erwarteten Einnahmequellen: Produktverk&auml;ufe, Dienstleistungen, Lizenzen, etc.</p>
+        <div id="revenueStreams"></div>
+        <div class="section-total">
+          <span>Gesamtumsatz pro Monat:</span>
+          <span id="revenueTotalMonthly">0 &euro;</span>
+        </div>
+        <div class="discussion-toggle" onclick="toggleDiscussion('revenue')">
+          Diskussion <span id="revenueBadge" class="badge">0</span>
+        </div>
+        <div class="discussion-panel hidden" id="revenueDiscussion"></div>
+      </section>
+
+      <!-- 2. Personalkosten -->
+      <section class="card" id="personnelSection">
+        <div class="section-header">
+          <h2>2. Personalkosten</h2>
+          <button class="btn btn-small" onclick="addPersonnel()">+ Position</button>
+        </div>
+        <p class="section-desc">Geh&auml;lter, Sozialabgaben, freie Mitarbeiter, Gr&uuml;ndergehalt.</p>
+        <div id="personnelList"></div>
+        <div class="section-total">
+          <span>Personalkosten gesamt/Monat:</span>
+          <span id="personnelTotal">0 &euro;</span>
+        </div>
+        <div class="discussion-toggle" onclick="toggleDiscussion('personnel')">
+          Diskussion <span id="personnelBadge" class="badge">0</span>
+        </div>
+        <div class="discussion-panel hidden" id="personnelDiscussion"></div>
+      </section>
+
+      <!-- 3. Betriebskosten -->
+      <section class="card" id="operatingSection">
+        <div class="section-header">
+          <h2>3. Betriebskosten</h2>
+          <button class="btn btn-small" onclick="addOperatingCost()">+ Kostenposition</button>
+        </div>
+        <p class="section-desc">Miete, Software, Marketing, Versicherungen, B&uuml;romaterial, Reisekosten, etc.</p>
+        <div id="operatingList"></div>
+        <div class="section-total">
+          <span>Betriebskosten gesamt/Monat:</span>
+          <span id="operatingTotal">0 &euro;</span>
+        </div>
+        <div class="discussion-toggle" onclick="toggleDiscussion('operating')">
+          Diskussion <span id="operatingBadge" class="badge">0</span>
+        </div>
+        <div class="discussion-panel hidden" id="operatingDiscussion"></div>
+      </section>
+
+      <!-- 4. Investitionen -->
+      <section class="card" id="investmentSection">
+        <div class="section-header">
+          <h2>4. Investitionen</h2>
+          <button class="btn btn-small" onclick="addInvestment()">+ Investition</button>
+        </div>
+        <p class="section-desc">Einmalige Anschaffungen: Equipment, Software-Lizenzen, Fahrzeuge, Ausbau.</p>
+        <div id="investmentList"></div>
+        <div class="section-total">
+          <span>Investitionen gesamt:</span>
+          <span id="investmentTotal">0 &euro;</span>
+        </div>
+        <div class="discussion-toggle" onclick="toggleDiscussion('investment')">
+          Diskussion <span id="investmentBadge" class="badge">0</span>
+        </div>
+        <div class="discussion-panel hidden" id="investmentDiscussion"></div>
+      </section>
+
+      <!-- 5. Finanzierung -->
+      <section class="card" id="financingSection">
+        <div class="section-header">
+          <h2>5. Finanzierung</h2>
+          <button class="btn btn-small" onclick="addFinancingSource()">+ Finanzierungsquelle</button>
+        </div>
+        <p class="section-desc">Eigenkapital, Darlehen, F&ouml;rdermittel, Investoren, Crowdfunding.</p>
+        <div id="financingList"></div>
+        <div class="section-total">
+          <span>Finanzierung gesamt:</span>
+          <span id="financingTotal">0 &euro;</span>
+        </div>
+        <div class="discussion-toggle" onclick="toggleDiscussion('financing')">
+          Diskussion <span id="financingBadge" class="badge">0</span>
+        </div>
+        <div class="discussion-panel hidden" id="financingDiscussion"></div>
+      </section>
+
+      <!-- 6. Liquiditaetsplanung -->
+      <section class="card" id="cashflowSection">
+        <h2>6. Liquidit&auml;tsplanung (36 Monate)</h2>
+        <p class="section-desc">Automatisch berechnet aus Umsatz, Kosten, Investitionen und Finanzierung.</p>
+        <div class="cashflow-controls">
+          <label>Startkapital: <input type="number" id="startCapital" value="0" onchange="recalculate()"> &euro;</label>
+        </div>
+        <div class="cashflow-table-wrapper">
+          <table id="cashflowTable" class="cashflow-table">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="discussion-toggle" onclick="toggleDiscussion('cashflow')">
+          Diskussion <span id="cashflowBadge" class="badge">0</span>
+        </div>
+        <div class="discussion-panel hidden" id="cashflowDiscussion"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Discussion Input Modal -->
+  <div class="modal hidden" id="discussionModal">
+    <div class="modal-content">
+      <h3>Kommentar hinzuf&uuml;gen</h3>
+      <input type="text" id="discussionAuthor" placeholder="Dein Name (z.B. Max, Lisa...)">
+      <textarea id="discussionText" placeholder="Dein Kommentar..." rows="4"></textarea>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeDiscussionModal()">Abbrechen</button>
+        <button class="btn btn-accent" onclick="submitDiscussion()">Absenden</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
